@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.4] - 2026-12-02
+
+### Fixed
+- **Deprecation warning about `UndefinedType` on Home Assistant 2026.12.** The forecast day sensors overrode `name` with a return type that used `UndefinedType`, an alias that Home Assistant removes in 2027.12. The override is gone: the day name (Today, Tomorrow or the date) is now set on every data update. Until a day has data, the sensor keeps its "Day N" name, as before. The minimum stays Home Assistant 2026.4.
+
 ## [0.2.3] - 2026-11-24
 
 ### Changed

@@ -13,9 +13,9 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import UV_INDEX
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.typing import StateType, UndefinedType
+from homeassistant.helpers.typing import StateType
 
 from .const import DOMAIN
 from .coordinator import KnmiUvConfigEntry, KnmiUvCoordinator
@@ -197,21 +197,24 @@ class KnmiUvSensor(KnmiUvEntity, SensorEntity):
         super().__init__(coordinator, description)
         if description.day_index is not None:
             self.entity_id = f"sensor.{DOMAIN}_day_{description.day_index}"
+            self._update_day_name()
 
-    @property
-    def name(self) -> str | UndefinedType | None:
-        """Return a dynamic, readable name for forecast day sensors.
+    def _update_day_name(self) -> None:
+        """Name a forecast day sensor after its day: Today, Tomorrow, or the date.
 
-        The return type mirrors Entity.name, which may hand back UNDEFINED to mean
-        "no name decided yet"; that is distinct from None and must be passed through
-        untouched so Home Assistant can still fall back to the entity description.
+        The label moves with the data, so it is set on every coordinator update.
+        Until the day has data, the description's "Day N" name is used.
         """
-        description = self.entity_description
-        if description.day_index is not None:
-            data = self.coordinator.data
-            if data is not None and description.day_index < len(data.days):
-                return _day_label(description.day_index, data.days[description.day_index].day)
-        return super().name
+        index = self.entity_description.day_index
+        data = self.coordinator.data
+        if index is not None and data is not None and index < len(data.days):
+            self._attr_name = _day_label(index, data.days[index].day)
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Rename the day sensor before writing the new state."""
+        self._update_day_name()
+        super()._handle_coordinator_update()
 
     @property
     def native_value(self) -> StateType:
